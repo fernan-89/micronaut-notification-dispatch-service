@@ -145,6 +145,12 @@ The integration suite (`src/integrationTest`, platform
 [ADR-025](https://github.com/fernan-89/micronaut-hash-token-registry-service/blob/master/docs/adr/025-integration-tests-with-testcontainers.md))
 runs the service against a real MongoDB replica set and NATS JetStream: a `user.initiated` event published to a fresh stream becomes one delivered welcome notification, a redelivered event does not produce a second one (at-least-once delivery, ADR-003), and the notification repository persists, filters and reports not-found correctly.
 
+## Shared code
+
+The RFC 7807 error answers (`GlobalExceptionHandler`) and the Hash Token Registry client come from
+`micronaut-thinklab-service-kit` (its ADR-006). The HTTP status of a business error is the last three digits of its
+code, so a new exception needs no mapping here.
+
 ## License
 
 Licensed under the [PolyForm Strict License 1.0.0](LICENSE): you may read and use this software for noncommercial purposes only. Modifying it, creating derivative works, redistributing it and any commercial use are not permitted without a separate written license. This software is not open source.
