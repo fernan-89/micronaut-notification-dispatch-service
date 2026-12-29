@@ -1,6 +1,6 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
-import com.thinklab.Infrastructure;
+import com.thinklab.kit.test.Containers;
 import com.thinklab.application.usecase.ControlNotificationUseCase;
 import com.thinklab.application.usecase.DispatchNotificationUseCase;
 import com.thinklab.domain.exception.InvalidNotificationStatusException;
@@ -38,7 +38,7 @@ class TransitionRaceIT implements TestPropertyProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        return Map.of("mongodb.uri", Infrastructure.mongoUri(DATABASE));
+        return Map.of("mongodb.uri", Containers.mongoUri(DATABASE));
     }
 
     @Inject NotificationRepository notifications;

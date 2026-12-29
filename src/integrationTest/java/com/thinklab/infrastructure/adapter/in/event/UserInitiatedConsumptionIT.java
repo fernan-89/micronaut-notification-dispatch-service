@@ -1,6 +1,6 @@
 package com.thinklab.infrastructure.adapter.in.event;
 
-import com.thinklab.Infrastructure;
+import com.thinklab.kit.test.Containers;
 import com.thinklab.domain.model.Notification;
 import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.domain.repository.NotificationRepository;
@@ -35,9 +35,9 @@ class UserInitiatedConsumptionIT implements TestPropertyProvider {
     @Override
     public Map<String, String> getProperties() {
         return Map.of(
-                "mongodb.uri", Infrastructure.mongoUri("notification_consumption_it"),
+                "mongodb.uri", Containers.mongoUri("notification_consumption_it"),
                 "thinklab.events.enabled", "true",
-                "thinklab.events.nats-url", Infrastructure.natsUrl());
+                "thinklab.events.nats-url", Containers.natsUrl());
     }
 
     @Inject
