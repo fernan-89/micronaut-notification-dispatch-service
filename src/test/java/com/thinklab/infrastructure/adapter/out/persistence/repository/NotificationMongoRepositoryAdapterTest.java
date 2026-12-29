@@ -12,6 +12,7 @@ import com.thinklab.domain.model.Notification.NotificationChannel;
 import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument.NotificationPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -54,7 +55,7 @@ class NotificationMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("thinklab_notification_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("notifications", NotificationDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new NotificationMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/thinklab_notification_db");
+        adapter = new NotificationMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/thinklab_notification_db"));
 
         organisationId = UUID.randomUUID();
         notificationId = UUID.randomUUID();
