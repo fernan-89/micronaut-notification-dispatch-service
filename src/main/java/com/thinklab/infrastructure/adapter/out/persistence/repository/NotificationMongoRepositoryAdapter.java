@@ -10,12 +10,15 @@ import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.domain.repository.NotificationRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument.NotificationPersistenceMapper;
+import com.thinklab.kit.data.ListOrder;
+import com.thinklab.kit.data.MongoPages;
 import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -32,6 +35,7 @@ public class NotificationMongoRepositoryAdapter implements NotificationRepositor
 
     private static final Logger log = LoggerFactory.getLogger(NotificationMongoRepositoryAdapter.class);
     static final String COLLECTION_NAME = "notifications";
+    static final ListOrder<NotificationDocument> NEWEST_FIRST = ListOrder.descending("createdAt", NotificationDocument::getCreatedAt, NotificationDocument::getId);
     private static final String FIELD_ID = "_id";
 
     private final ServiceDatabase database;
@@ -64,7 +68,7 @@ public class NotificationMongoRepositoryAdapter implements NotificationRepositor
     }
 
     @Override
-    public Flux<Notification> findAllByOrganisationId(UUID organisationId, NotificationStatus status) {
+    public Mono<Page<Notification>> findAllByOrganisationId(UUID organisationId, NotificationStatus status, PageRequest part) {
         log.debug("[PERSISTENCE] Fetching Notifications for organisation {} status {}", organisationId, status);
 
         List<Bson> filters = new ArrayList<>();
@@ -73,8 +77,7 @@ public class NotificationMongoRepositoryAdapter implements NotificationRepositor
             filters.add(Filters.eq("status", status.name()));
         }
 
-        return Flux.from(getCollection().find(Filters.and(filters)))
-                .map(NotificationPersistenceMapper::toDomain);
+        return MongoPages.read(getCollection(), Filters.and(filters), NEWEST_FIRST, part).map(page -> page.map(NotificationPersistenceMapper::toDomain));
     }
 
     @Override

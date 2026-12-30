@@ -4,8 +4,10 @@ import com.thinklab.application.dto.response.NotificationResponse;
 import com.thinklab.application.mapper.NotificationMapper;
 import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.domain.repository.NotificationRepository;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.UUID;
 
@@ -19,8 +21,8 @@ public class RetrieveNotificationsUseCase {
         this.notificationRepository = notificationRepository;
     }
 
-    public Flux<NotificationResponse> execute(UUID organisationId, NotificationStatus status) {
-        return notificationRepository.findAllByOrganisationId(organisationId, status)
-                .map(NotificationMapper::toResponse);
+    public Mono<Page<NotificationResponse>> execute(UUID organisationId, NotificationStatus status, PageRequest part) {
+        return notificationRepository.findAllByOrganisationId(organisationId, status, part)
+                .map(page -> page.map(NotificationMapper::toResponse));
     }
 }

@@ -1,5 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.mongodb.client.model.Filters;
 import com.mongodb.reactivestreams.client.MongoClient;
@@ -15,12 +17,16 @@ import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -81,9 +87,9 @@ class NotificationPersistenceIT implements TestPropertyProvider {
         assertEquals(3, found.getAttempts());
         assertEquals("smtp timeout", found.getLastError());
         assertEquals(Set.of(failed.getId(), pending.getId()),
-                notifications.findAllByOrganisationId(organisation, null).map(Notification::getId).collect(Collectors.toSet()).block());
+                notifications.findAllByOrganisationId(organisation, null, PageRequest.first()).flatMapIterable(Page::items).map(Notification::getId).collect(Collectors.toSet()).block());
         assertEquals(Set.of(pending.getId()),
-                notifications.findAllByOrganisationId(organisation, NotificationStatus.PENDING).map(Notification::getId).collect(Collectors.toSet()).block());
+                notifications.findAllByOrganisationId(organisation, NotificationStatus.PENDING, PageRequest.first()).flatMapIterable(Page::items).map(Notification::getId).collect(Collectors.toSet()).block());
     }
 
     @Test
@@ -94,5 +100,21 @@ class NotificationPersistenceIT implements TestPropertyProvider {
         assertNull(notifications.findById(unknown, UUID.randomUUID()).block());
         assertThrows(NotificationNotFoundException.class,
                 () -> notifications.updateStatus(unknown, NotificationStatus.PENDING, 0, NotificationStatus.CANCELLED, 0, null).block());
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void notificationsInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> notifications.create(Notification.createNew(UUID.randomUUID(), organisation, "ada@thinklab.com", "s", "b", NotificationChannel.LOG))).map(Notification::getId).collectList().block();
+
+        Page<Notification> first = notifications.findAllByOrganisationId(organisation, null, PageRequest.of(2, null)).block();
+        notifications.create(Notification.createNew(UUID.randomUUID(), organisation, "ada@thinklab.com", "s", "b", NotificationChannel.LOG)).block();
+        Page<Notification> second = notifications.findAllByOrganisationId(organisation, null, PageRequest.of(2, first.next())).block();
+        Page<Notification> last = notifications.findAllByOrganisationId(organisation, null, PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(Notification::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
     }
 }

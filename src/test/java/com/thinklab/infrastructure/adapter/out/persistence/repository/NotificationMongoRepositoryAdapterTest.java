@@ -13,6 +13,8 @@ import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.NotificationDocument.NotificationPersistenceMapper;
 import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -31,6 +33,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Answers.RETURNS_SELF;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -88,7 +91,7 @@ class NotificationMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findById should map the document back to the aggregate")
     void findByIdSuccess() {
-        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         when(publisher.first()).thenReturn(Mono.just(NotificationPersistenceMapper.toDocument(notification)));
 
@@ -100,7 +103,7 @@ class NotificationMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findById should complete empty when the notification does not exist")
     void findByIdEmpty() {
-        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         when(publisher.first()).thenReturn(Mono.empty());
 
@@ -110,7 +113,7 @@ class NotificationMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findAllByOrganisationId should always filter by tenant and add status when given")
     void findAllFilters() {
-        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         doAnswer(invocation -> {
             org.reactivestreams.Subscriber<NotificationDocument> subscriber = invocation.getArgument(0);
@@ -118,7 +121,7 @@ class NotificationMongoRepositoryAdapterTest {
             return null;
         }).when(publisher).subscribe(any());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, NotificationStatus.PENDING))
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, NotificationStatus.PENDING, PageRequest.first()).flatMapIterable(Page::items))
                 .expectNextCount(1)
                 .verifyComplete();
 
@@ -130,7 +133,7 @@ class NotificationMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findAllByOrganisationId without a status filter should only constrain the tenant")
     void findAllTenantOnly() {
-        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<NotificationDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         doAnswer(invocation -> {
             org.reactivestreams.Subscriber<NotificationDocument> subscriber = invocation.getArgument(0);
@@ -138,7 +141,7 @@ class NotificationMongoRepositoryAdapterTest {
             return null;
         }).when(publisher).subscribe(any());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null)).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, PageRequest.first()).flatMapIterable(Page::items)).verifyComplete();
     }
 
     @Test

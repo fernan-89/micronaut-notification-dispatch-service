@@ -8,6 +8,8 @@ import com.thinklab.domain.model.Notification.NotificationChannel;
 import com.thinklab.domain.model.Notification.NotificationStatus;
 import com.thinklab.domain.repository.NotificationRepository;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,10 +17,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,10 +99,10 @@ class NotificationUseCasesTest {
     @Test
     @DisplayName("Retrieve collection: forwards the status filter")
     void retrieveCollection() {
-        when(notificationRepository.findAllByOrganisationId(organisationId, NotificationStatus.DELIVERED))
-                .thenReturn(Flux.just(notification));
+        when(notificationRepository.findAllByOrganisationId(organisationId, NotificationStatus.DELIVERED, PageRequest.first()))
+                .thenReturn(Mono.just(new Page<>(List.of(notification), null)));
 
-        StepVerifier.create(new RetrieveNotificationsUseCase(notificationRepository).execute(organisationId, NotificationStatus.DELIVERED))
+        StepVerifier.create(new RetrieveNotificationsUseCase(notificationRepository).execute(organisationId, NotificationStatus.DELIVERED, PageRequest.first()).flatMapIterable(Page::items))
                 .expectNextCount(1)
                 .verifyComplete();
     }

@@ -1,5 +1,7 @@
 package com.thinklab.infrastructure.adapter.in.event;
 
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.thinklab.domain.model.Notification;
 import com.thinklab.domain.model.Notification.NotificationStatus;
@@ -50,7 +52,7 @@ class UserInitiatedConsumptionIT implements TestPropertyProvider {
         Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
         List<Notification> found = List.of();
         while (Instant.now().isBefore(deadline)) {
-            found = notifications.findAllByOrganisationId(organisationId, null).collectList().block();
+            found = notifications.findAllByOrganisationId(organisationId, null, PageRequest.first()).flatMapIterable(Page::items).collectList().block();
             if (found.size() >= expected && found.stream().allMatch(n -> n.getStatus() == NotificationStatus.DELIVERED)) {
                 return found;
             }
@@ -93,6 +95,6 @@ class UserInitiatedConsumptionIT implements TestPropertyProvider {
         Thread.sleep(3000);
 
         assertEquals(1, first.size());
-        assertEquals(1L, notifications.findAllByOrganisationId(organisation, null).count().block());
+        assertEquals(1L, notifications.findAllByOrganisationId(organisation, null, PageRequest.first()).flatMapIterable(Page::items).count().block());
     }
 }
