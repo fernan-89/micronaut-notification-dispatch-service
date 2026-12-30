@@ -72,7 +72,7 @@ SENDING --retry (crash mitigation)--------> SENDING
 |---|---|
 | initiate | `POST /notification-dispatch/v1/initiate` |
 | retrieve (single) | `GET /notification-dispatch/v1/{id}/retrieve` |
-| retrieve (collection, filter `status`) | `GET /notification-dispatch/v1/retrieve` |
+| retrieve (collection, filter `status`) | `GET /notification-dispatch/v1/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018) |
 | control/send, deliver, retry, cancel | `PUT /notification-dispatch/v1/{id}/control/{action}` |
 | control/fail (body: `errorMessage`) | `PUT /notification-dispatch/v1/{id}/control/fail` |
 

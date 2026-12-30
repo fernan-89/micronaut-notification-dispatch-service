@@ -2,7 +2,8 @@ package com.thinklab.domain.repository;
 
 import com.thinklab.domain.model.Notification;
 import com.thinklab.domain.model.Notification.NotificationStatus;
-import reactor.core.publisher.Flux;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -27,11 +28,12 @@ public interface NotificationRepository {
 
     /**
      * Tenant-scoped listing of Notifications belonging to a given Organisation.
+     * One part of the list, newest first.
      *
      * @param organisationId the tenant boundary
      * @param status         optional status filter ({@code null} = any)
      */
-    Flux<Notification> findAllByOrganisationId(UUID organisationId, NotificationStatus status);
+    Mono<Page<Notification>> findAllByOrganisationId(UUID organisationId, NotificationStatus status, PageRequest part);
 
     /**
      * Guarded write (ADR-033 of the platform): applies the change only if the stored notification is still in

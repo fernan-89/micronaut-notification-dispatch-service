@@ -9,7 +9,10 @@ import com.thinklab.application.usecase.InitiateNotificationUseCase;
 import com.thinklab.application.usecase.RetrieveNotificationUseCase;
 import com.thinklab.application.usecase.RetrieveNotificationsUseCase;
 import com.thinklab.domain.model.Notification.NotificationStatus;
+import com.thinklab.kit.page.PageRequest;
+import com.thinklab.kit.web.PageResponse;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
@@ -88,15 +91,21 @@ public class NotificationController {
         return retrieveNotificationUseCase.execute(id, UUID.fromString(tenantId)).map(HttpResponse::ok);
     }
 
-    /** Behavior Qualifier: {@code retrieve} (collection). Lists Notifications scoped to a tenant. */
+    /**
+     * Behavior Qualifier: {@code retrieve} (collection). Lists Notifications scoped to a tenant. Newest first, {@code limit} at a time (100, at
+     * most 500), with the next part in the {@code Link} header (kit ADR-018).
+     */
     @Get("/retrieve")
-    public Mono<List<NotificationResponse>> retrieveAll(
+    public Mono<HttpResponse<List<NotificationResponse>>> retrieveAll(
+            HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
-            @QueryValue @Nullable NotificationStatus status
+            @QueryValue @Nullable NotificationStatus status,
+            @QueryValue @Nullable Integer limit,
+            @QueryValue @Nullable String cursor
     ) {
         log.info("[ACTION: RETRIEVE_NOTIFICATIONS] Received request to list notifications for organisation: {} status: {}", tenantId, status);
 
-        return Mono.defer(() -> retrieveNotificationsUseCase.execute(UUID.fromString(tenantId), status).collectList());
+        return Mono.defer(() -> retrieveNotificationsUseCase.execute(UUID.fromString(tenantId), status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     /** Behavior Qualifier: {@code control/send}. */

@@ -12,6 +12,10 @@ import com.thinklab.domain.exception.InvalidNotificationStatusException;
 import com.thinklab.domain.exception.NotificationNotFoundException;
 import com.thinklab.domain.model.Notification.NotificationChannel;
 import com.thinklab.domain.model.Notification.NotificationStatus;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +24,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -98,9 +101,9 @@ class NotificationControllerTest {
     @Test
     @DisplayName("retrieveAll forwards the status filter")
     void retrieveAll() {
-        when(retrieveNotificationsUseCase.execute(organisationId, NotificationStatus.DELIVERED)).thenReturn(Flux.just(sample));
+        when(retrieveNotificationsUseCase.execute(organisationId, NotificationStatus.DELIVERED, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(sample), null)));
 
-        StepVerifier.create(controller.retrieveAll(organisationId.toString(), NotificationStatus.DELIVERED))
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), NotificationStatus.DELIVERED, null, null).map(HttpResponse::body))
                 .assertNext(list -> assertEquals(List.of(sample), list))
                 .verifyComplete();
     }
