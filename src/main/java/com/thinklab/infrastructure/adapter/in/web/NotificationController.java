@@ -4,6 +4,7 @@ import com.thinklab.application.dto.request.FailNotificationRequest;
 import com.thinklab.application.dto.request.InitiateNotificationRequest;
 import com.thinklab.application.dto.response.NotificationResponse;
 import com.thinklab.application.usecase.ControlNotificationUseCase;
+import com.thinklab.application.usecase.DispatchNotificationUseCase;
 import com.thinklab.application.usecase.FailNotificationUseCase;
 import com.thinklab.application.usecase.InitiateNotificationUseCase;
 import com.thinklab.application.usecase.RetrieveNotificationUseCase;
@@ -39,7 +40,7 @@ import java.util.UUID;
  * {@code /notification-dispatch/v1/{control-record-id}/{behavior-qualifier}}. There is no
  * {@code DELETE}: a Notification is either {@code DELIVERED} or {@code CANCELLED}.
  *
- * <p><b>Not the automatic path:</b> these {@code control/*} routes exist for manual ops/Postman/tests.
+ * <p><b>Not the automatic path:</b> these {@code control/*} routes, except {@code control/dispatch}, exist for manual ops/Postman/tests.
  * The automatic PENDING -&gt; SENDING -&gt; (DELIVERED|FAILED) flow triggered by an inbound event runs
  * through {@link com.thinklab.application.usecase.DispatchNotificationUseCase} directly, not through
  * this controller (ADR-023).
@@ -56,19 +57,22 @@ public class NotificationController {
     private final RetrieveNotificationsUseCase retrieveNotificationsUseCase;
     private final ControlNotificationUseCase controlNotificationUseCase;
     private final FailNotificationUseCase failNotificationUseCase;
+    private final DispatchNotificationUseCase dispatchNotificationUseCase;
 
     public NotificationController(
             InitiateNotificationUseCase initiateNotificationUseCase,
             RetrieveNotificationUseCase retrieveNotificationUseCase,
             RetrieveNotificationsUseCase retrieveNotificationsUseCase,
             ControlNotificationUseCase controlNotificationUseCase,
-            FailNotificationUseCase failNotificationUseCase
+            FailNotificationUseCase failNotificationUseCase,
+            DispatchNotificationUseCase dispatchNotificationUseCase
     ) {
         this.initiateNotificationUseCase = initiateNotificationUseCase;
         this.retrieveNotificationUseCase = retrieveNotificationUseCase;
         this.retrieveNotificationsUseCase = retrieveNotificationsUseCase;
         this.controlNotificationUseCase = controlNotificationUseCase;
         this.failNotificationUseCase = failNotificationUseCase;
+        this.dispatchNotificationUseCase = dispatchNotificationUseCase;
     }
 
     /** Behavior Qualifier: {@code initiate}. Registers a new Notification Control Record (PENDING). */
@@ -106,6 +110,18 @@ public class NotificationController {
         log.info("[ACTION: RETRIEVE_NOTIFICATIONS] Received request to list notifications for organisation: {} status: {}", tenantId, status);
 
         return Mono.defer(() -> retrieveNotificationsUseCase.execute(UUID.fromString(tenantId), status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
+    }
+
+    /**
+     * Behavior Qualifier: {@code control/dispatch}. Sends a PENDING notification through its channel, now, and answers how it ended: DELIVERED, or FAILED
+     * with the kind of failure (ADR-027).
+     */
+    @Put("/{id}/control/dispatch")
+    public Mono<NotificationResponse> controlDispatch(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor) {
+        log.info("[ACTION: DISPATCH_NOTIFICATION] [EXECUTOR: {}] for ID: {}", executor, id);
+
+        UUID organisationId = UUID.fromString(tenantId);
+        return dispatchNotificationUseCase.execute(id, organisationId).then(Mono.defer(() -> retrieveNotificationUseCase.execute(id, organisationId)));
     }
 
     /** Behavior Qualifier: {@code control/send}. */

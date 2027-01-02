@@ -73,9 +73,9 @@ class NotificationTest {
     }
 
     @Test
-    @DisplayName("Should expose both channels")
+    @DisplayName("Should expose the three channels")
     void shouldExposeChannels() {
-        assertEquals(2, NotificationChannel.values().length);
+        assertEquals(3, NotificationChannel.values().length);
         assertEquals(NotificationChannel.WEBHOOK, NotificationChannel.valueOf("WEBHOOK"));
     }
 

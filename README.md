@@ -15,7 +15,7 @@ and every route follows the `/{control-record-id}/{behavior-qualifier}` conventi
 Unlike `it-asset-registry`'s `Asset`, a Notification carries no forensic audit trail — it is
 operational, transient dispatch data, not a compliance ledger (ADR-023). An inbound event is handled
 in-process, not through the REST API: the JetStream subscriber creates the Notification and
-dispatches it through a channel (`LOG`, always on; `WEBHOOK`, opt-in) in one automatic
+dispatches it through a channel (`LOG`, always on; `WEBHOOK` and `EMAIL`, opt-in) in one automatic
 `PENDING -> SENDING -> (DELIVERED | FAILED)` flow. The `control/*` REST endpoints exist for manual
 ops/Postman/tests, not as the automatic path (ADR-023, ADR-024).
 
@@ -43,7 +43,7 @@ Notification {
   id, organisationId, recipient, subject, body, channel,
   status, attempts, maxAttempts (default 5), lastError?, createdAt, updatedAt
 }
-channel: LOG | WEBHOOK
+channel: LOG | WEBHOOK | EMAIL
 ```
 
 ### Lifecycle (ADR-023)
@@ -73,6 +73,7 @@ SENDING --retry (crash mitigation)--------> SENDING
 | initiate | `POST /notification-dispatch/v1/initiate` |
 | retrieve (single) | `GET /notification-dispatch/v1/{id}/retrieve` |
 | retrieve (collection, filter `status`) | `GET /notification-dispatch/v1/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018) |
+| control/dispatch | `PUT /notification-dispatch/v1/{id}/control/dispatch`: sends a `PENDING` one through its channel now, and answers it as it ended, `DELIVERED` or `FAILED` (ADR-027) |
 | control/send, deliver, retry, cancel | `PUT /notification-dispatch/v1/{id}/control/{action}` |
 | control/fail (body: `errorMessage`) | `PUT /notification-dispatch/v1/{id}/control/fail` |
 
@@ -122,6 +123,11 @@ docker build -t thinklab-notification-dispatch-service:latest .
 | `THINKLAB_EVENTS_NATS_URL` | `nats://localhost:4222` | NATS JetStream connection |
 | `THINKLAB_WEBHOOK_ENABLED` | `false` | Turns on the opt-in `WEBHOOK` channel |
 | `THINKLAB_WEBHOOK_URL` | `http://localhost:9999/webhook` | The single, globally-configured webhook target |
+| `THINKLAB_SMTP_ENABLED` | `false` | Turns on the opt-in `EMAIL` channel (ADR-027) |
+| `THINKLAB_SMTP_HOST`, `THINKLAB_SMTP_PORT` | `localhost`, `587` | The mail server |
+| `THINKLAB_SMTP_SECURITY` | `STARTTLS` | `STARTTLS`, `TLS`, or `NONE` for a relay of the same machine |
+| `THINKLAB_SMTP_USERNAME`, `THINKLAB_SMTP_PASSWORD` | empty | Empty for a server that asks for none |
+| `THINKLAB_SMTP_FROM` | `thinklab@localhost` | The address the messages come from |
 | `THINKLAB_SECURITY_ENABLED` | `false` | Requires a bearer token (verify-only; see ADR-021 of party-authentication) |
 
 ## Architecture Decision Records
@@ -131,7 +137,7 @@ conventions · 019 HTTP 409 for state conflicts · 023 Notification FSM and chan
 `retry` from `FAILED`/`SENDING`, webhook-not-configured treated as a channel failure) · 024 JetStream
 subscriber and idempotent consumption (durable pull consumer, at-least-once delivery, no dead-letter
 subject in v1) · 025 guarded status writes and a dispatch reservation (a stale write is a 409; a dispatch
-reserves the notification before it calls the channel).
+reserves the notification before it calls the channel) · 027 e-mail channel and dispatch on request.
 
 ### Automated Tests
 
