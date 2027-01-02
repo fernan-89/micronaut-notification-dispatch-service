@@ -178,7 +178,7 @@ public class Notification {
     // --- Nested Value Objects ---
 
     public enum NotificationChannel {
-        LOG, WEBHOOK
+        LOG, WEBHOOK, EMAIL
     }
 
     /**

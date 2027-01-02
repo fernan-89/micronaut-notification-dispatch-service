@@ -46,3 +46,12 @@ thinklab:
     webhook:
       enabled: ${THINKLAB_WEBHOOK_ENABLED:false}
       url: ${THINKLAB_WEBHOOK_URL:`http://localhost:9999/webhook`}
+    # The EMAIL channel (ADR-027). STARTTLS, TLS, or NONE for a relay of the same machine and for a test double.
+    email:
+      enabled: ${THINKLAB_SMTP_ENABLED:false}
+      host: ${THINKLAB_SMTP_HOST:localhost}
+      port: ${THINKLAB_SMTP_PORT:587}
+      security: ${THINKLAB_SMTP_SECURITY:STARTTLS}
+      username: ${THINKLAB_SMTP_USERNAME:}
+      password: ${THINKLAB_SMTP_PASSWORD:}
+      from: ${THINKLAB_SMTP_FROM:`thinklab@localhost`}

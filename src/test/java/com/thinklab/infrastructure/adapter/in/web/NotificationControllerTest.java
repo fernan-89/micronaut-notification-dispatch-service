@@ -4,6 +4,7 @@ import com.thinklab.application.dto.request.FailNotificationRequest;
 import com.thinklab.application.dto.request.InitiateNotificationRequest;
 import com.thinklab.application.dto.response.NotificationResponse;
 import com.thinklab.application.usecase.ControlNotificationUseCase;
+import com.thinklab.application.usecase.DispatchNotificationUseCase;
 import com.thinklab.application.usecase.FailNotificationUseCase;
 import com.thinklab.application.usecase.InitiateNotificationUseCase;
 import com.thinklab.application.usecase.RetrieveNotificationUseCase;
@@ -49,6 +50,7 @@ class NotificationControllerTest {
     @Mock private RetrieveNotificationsUseCase retrieveNotificationsUseCase;
     @Mock private ControlNotificationUseCase controlNotificationUseCase;
     @Mock private FailNotificationUseCase failNotificationUseCase;
+    @Mock private DispatchNotificationUseCase dispatchNotificationUseCase;
 
     @InjectMocks private NotificationController controller;
 
@@ -149,5 +151,15 @@ class NotificationControllerTest {
         StepVerifier.create(controller.controlFail(notificationId, TENANT, EXECUTOR, request))
                 .assertNext(response -> assertEquals(HttpStatus.NO_CONTENT, response.getStatus()))
                 .verifyComplete();
+    }
+
+    @Test
+    @DisplayName("control/dispatch sends it and answers it as it ended")
+    void controlDispatch() {
+        UUID tenant = UUID.fromString(TENANT);
+        when(dispatchNotificationUseCase.execute(notificationId, tenant)).thenReturn(Mono.empty());
+        when(retrieveNotificationUseCase.execute(notificationId, tenant)).thenReturn(Mono.just(sample));
+
+        StepVerifier.create(controller.controlDispatch(notificationId, TENANT, EXECUTOR)).expectNext(sample).verifyComplete();
     }
 }

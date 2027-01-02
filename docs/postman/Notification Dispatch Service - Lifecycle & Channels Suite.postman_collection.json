@@ -776,6 +776,130 @@
               "raw": "{{base_url}}/notification-dispatch/v1/{{cancelNotificationId}}/retrieve"
             }
           }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('dispatchNotificationId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "19. Initiate Notification (For dispatch, LOG channel)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient\": \"ops@thinklab.com\",\n  \"subject\": \"Incident\",\n  \"body\": \"Body\",\n  \"channel\": \"LOG\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notification-dispatch",
+                "v1",
+                "initiate"
+              ],
+              "raw": "{{base_url}}/notification-dispatch/v1/initiate"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('It is answered as it ended', () => pm.expect(pm.response.json().status).to.eql('DELIVERED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "20. Control: Dispatch (PENDING -> DELIVERED, sent through its channel)",
+          "request": {
+            "header": [
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notification-dispatch",
+                "v1",
+                "{{dispatchNotificationId}}",
+                "control",
+                "dispatch"
+              ],
+              "raw": "{{base_url}}/notification-dispatch/v1/{{dispatchNotificationId}}/control/dispatch"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 Conflict', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "21. Control: Dispatch Twice (409)",
+          "request": {
+            "header": [
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notification-dispatch",
+                "v1",
+                "{{dispatchNotificationId}}",
+                "control",
+                "dispatch"
+              ],
+              "raw": "{{base_url}}/notification-dispatch/v1/{{dispatchNotificationId}}/control/dispatch"
+            }
+          }
         }
       ],
       "name": "01. Lifecycle Scenarios (BIAN Behavior Qualifiers)"
